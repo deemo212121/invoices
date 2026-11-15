@@ -15,8 +15,9 @@ export type InvoiceView = {
 export function invoiceView({ sale, customer, business: b }: Invoice): InvoiceView {
   const mode = sale.taxMode;
   const tinLabel = mode === "vat" ? "VAT Reg. TIN" : mode === "nonvat" ? "Non-VAT Reg. TIN" : "TIN";
-  const sellerLines = [b.address, b.phone, b.email, b.taxId && `${tinLabel}: ${b.taxId}`].filter(Boolean) as string[];
-  if (mode !== "added" && !b.taxId) sellerLines.push(mode === "vat" ? "VAT-registered" : "Non-VAT");
+  const showTin = !b.hideTin;
+  const sellerLines = [b.address, b.phone, b.email, showTin && b.taxId && `${tinLabel}: ${b.taxId}`].filter(Boolean) as string[];
+  if (mode !== "added" && !b.taxId && showTin) sellerLines.push(mode === "vat" ? "VAT-registered" : "Non-VAT");
 
   // Buyer details saved on the sale win; older sales fall back to the customer record.
   const name = sale.buyerName || customer?.name || "";
@@ -63,7 +64,7 @@ export function invoiceView({ sale, customer, business: b }: Invoice): InvoiceVi
   if (sale.discount > 0) totals.push({ label: "Less: Discount", amount: sale.discount, negative: true });
   totals.push({ label: "Total amount due", amount: sale.total, bold: true });
 
-  if (mode === "nonvat") notes.push("This document is not valid for claim of input tax.");
+  if (mode === "nonvat" && !b.hideNotValidNote) notes.push("This document is not valid for claim of input tax.");
 
   return {
     title: "SALES INVOICE",

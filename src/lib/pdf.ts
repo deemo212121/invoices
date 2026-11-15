@@ -48,6 +48,9 @@ export function renderInvoicePdf(inv: Invoice): Promise<Uint8Array> {
 
   // Header: business on the left, invoice details on the right.
   doc.font("Helvetica-Bold").fontSize(16).fillColor("#000").text(b.businessName, left, 50, { width: width / 2 });
+  if (b.businessTagline) {
+    doc.font("Helvetica").fontSize(9).fillColor(grey).text(b.businessTagline, { width: width / 2 });
+  }
   doc.font("Helvetica").fontSize(9).fillColor(grey);
   for (const line of view.sellerLines) {
     doc.text(line, { width: width / 2 });
@@ -186,6 +189,7 @@ function drawReceipt(doc: PDFKit.PDFDocument, inv: Invoice, width: number) {
 
   doc.fillColor("#000");
   text(b.businessName, { bold: true, align: "center", scale: 1.3 });
+  if (b.businessTagline) text(b.businessTagline, { align: "center" });
   for (const l of view.sellerLines) text(l, { align: "center" });
   rule();
   text(view.title, { bold: true, align: "center" });

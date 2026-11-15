@@ -1,6 +1,7 @@
 import type { Invoice } from "@/lib/data";
 import { dateTime, money } from "@/lib/format";
 import { invoiceView, type InvoiceRow } from "@/lib/invoice-view";
+import { fileUrl } from "@/lib/files";
 
 // Narrow receipt for thermal printers (80mm or 58mm roll). Same content as the A4 invoice.
 export function ReceiptView({ inv, paper }: { inv: Invoice; paper: "80mm" | "58mm" }) {
@@ -8,6 +9,10 @@ export function ReceiptView({ inv, paper }: { inv: Invoice; paper: "80mm" | "58m
   const view = invoiceView(inv);
   const fmt = (n: number) => money(n, b.currencySymbol);
   const narrow = paper === "58mm";
+  const logoUrl = fileUrl(b.logoPath);
+  const logoImg = logoUrl && b.logoPosition !== "none" ? (
+    <img src={logoUrl} alt={b.businessName} className="mx-auto max-h-12 max-w-[120px] object-contain" />
+  ) : null;
 
   return (
     <div className="mx-auto" style={{ width: paper }} data-receipt>
@@ -17,7 +22,9 @@ export function ReceiptView({ inv, paper }: { inv: Invoice; paper: "80mm" | "58m
         }`}
       >
         <div className="text-center">
+          {b.logoPosition === "top" && logoImg && <div className="mb-1">{logoImg}</div>}
           <div className="text-[1.25em] font-bold">{b.businessName}</div>
+          {b.businessTagline && <div className="text-[0.9em] italic">{b.businessTagline}</div>}
           {view.sellerLines.map((l) => (
             <div key={l} className="whitespace-pre-line">
               {l}
@@ -60,10 +67,11 @@ export function ReceiptView({ inv, paper }: { inv: Invoice; paper: "80mm" | "58m
             ))}
           </>
         )}
-        {b.invoiceFooter && (
+        {(b.invoiceFooter || (b.logoPosition === "bottom" && logoImg)) && (
           <>
             <Rule />
-            <div className="text-center">{b.invoiceFooter}</div>
+            {b.invoiceFooter && <div className="text-center">{b.invoiceFooter}</div>}
+            {b.logoPosition === "bottom" && logoImg && <div className="mt-1 text-center">{logoImg}</div>}
           </>
         )}
       </div>

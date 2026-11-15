@@ -20,6 +20,13 @@ export const settings = sqliteTable("settings", {
   labelFormat: text("label_format").notNull().default("a4-3x8"),
   // Unused since the app moved into the browser (kept so older backups still restore).
   ownerPasswordHash: text("owner_password_hash").notNull().default(""),
+  // Branding
+  businessTagline: text("business_tagline").notNull().default(""),
+  logoPath: text("logo_path"),
+  logoPosition: text("logo_position").notNull().default("none"), // "top" | "bottom" | "none"
+  // Display options
+  hideTin: integer("hide_tin", { mode: "boolean" }).notNull().default(false),
+  hideNotValidNote: integer("hide_not_valid_note", { mode: "boolean" }).notNull().default(false),
 });
 
 export const products = sqliteTable(

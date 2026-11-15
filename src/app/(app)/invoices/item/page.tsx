@@ -13,6 +13,7 @@ import { ReceiptPrintSizer } from "@/components/ReceiptPrintSizer";
 import { invoicePaper } from "@/lib/labels";
 import { useLive } from "@/db/live";
 import { downloadInvoicePdf, openInvoicePdf } from "@/lib/invoice-pdf";
+import { fileUrl } from "@/lib/files";
 import { Missing } from "@/components/ui";
 
 export default function InvoicePage() {
@@ -26,6 +27,10 @@ export default function InvoicePage() {
   const paper = invoicePaper(sp.get("paper") ?? b.invoicePaper);
 
   const fmt = (n: number) => money(n, b.currencySymbol);
+  const logoUrl = fileUrl(b.logoPath);
+  const logoImg = logoUrl && b.logoPosition !== "none" ? (
+    <img src={logoUrl} alt={b.businessName} className="mx-auto max-h-20 max-w-[200px] object-contain print:max-h-16" />
+  ) : null;
   const row = (r: InvoiceRow) => (
     <div key={r.label} className={`flex justify-between ${r.bold ? "border-t border-zinc-300 pt-2 text-base font-semibold" : ""}`}>
       <span className={r.bold ? "" : "text-zinc-600"}>{r.label}</span>
@@ -60,19 +65,23 @@ export default function InvoicePage() {
       {paper === "a4" ? (
       <article className="relative mx-auto max-w-3xl overflow-hidden rounded-2xl bg-white p-10 shadow-[0_1px_3px_rgba(16,24,40,0.06),0_12px_32px_-12px_rgba(16,24,40,0.12)] ring-1 ring-zinc-900/5 max-sm:p-5 print:max-w-none print:rounded-none print:p-0 print:shadow-none print:ring-0">
         <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-amber-300 via-amber-500 to-amber-700 print:hidden" />
+        {b.logoPosition === "top" && logoImg && <div className="mb-4">{logoImg}</div>}
         <header className="flex flex-col justify-between gap-6 border-b border-zinc-200 pb-6 sm:flex-row">
           <div className="flex gap-4">
-            <div className="grid size-12 shrink-0 place-items-center rounded-xl bg-zinc-900 text-base font-bold text-amber-300">
-              {b.businessName
-                .replace(/\(.*?\)/g, "")
-                .split(/\s+/)
-                .filter(Boolean)
-                .slice(0, 2)
-                .map((w) => w[0]?.toUpperCase())
-                .join("")}
-            </div>
+            {!logoImg && (
+              <div className="grid size-12 shrink-0 place-items-center rounded-xl bg-zinc-900 text-base font-bold text-amber-300">
+                {b.businessName
+                  .replace(/\(.*?\)/g, "")
+                  .split(/\s+/)
+                  .filter(Boolean)
+                  .slice(0, 2)
+                  .map((w) => w[0]?.toUpperCase())
+                  .join("")}
+              </div>
+            )}
             <div>
               <h1 className="text-xl font-semibold tracking-tight">{b.businessName}</h1>
+              {b.businessTagline && <div className="text-sm text-zinc-500 italic">{b.businessTagline}</div>}
               <div className="mt-1 text-sm leading-relaxed whitespace-pre-line text-zinc-500">{view.sellerLines.join("\n")}</div>
             </div>
           </div>
@@ -147,9 +156,10 @@ export default function InvoicePage() {
           </div>
         )}
 
-        {b.invoiceFooter && (
-          <footer className="mt-10 border-t border-zinc-200 pt-4 text-center text-sm text-zinc-500">
-            {b.invoiceFooter}
+        {(b.invoiceFooter || (b.logoPosition === "bottom" && logoImg)) && (
+          <footer className="mt-10 border-t border-zinc-200 pt-4 text-center text-sm text-zinc-500 space-y-2">
+            {b.invoiceFooter && <div>{b.invoiceFooter}</div>}
+            {b.logoPosition === "bottom" && logoImg}
           </footer>
         )}
       </article>
