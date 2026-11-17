@@ -91,9 +91,26 @@ export function SettingsForm({ settings: s }: { settings: Settings }) {
       <div className="rounded-xl border border-zinc-200 p-4 space-y-3">
         <div className="font-medium">Logo / photo</div>
         <div className="text-sm text-zinc-500">Shown on invoices. Keep it small — a square or horizontal image works best.</div>
+        {/* File input is always in the DOM so it's included in FormData on submit */}
+        <input
+          type="file"
+          name="logo"
+          accept="image/*"
+          id="logo-file-input"
+          className="sr-only"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (!f) return;
+            setLogoRemoved(false);
+            setLogoPreview(URL.createObjectURL(f));
+          }}
+        />
         {(logoPreview && !logoRemoved) ? (
           <div className="flex items-center gap-3">
             <img src={logoPreview} alt="Logo" className="h-16 w-auto rounded border border-zinc-200 object-contain" />
+            <label htmlFor="logo-file-input" className="btn-secondary cursor-pointer">
+              <ImagePlus className="size-4" /> Change
+            </label>
             <button
               type="button"
               onClick={() => { setLogoRemoved(true); setLogoPreview(null); }}
@@ -103,21 +120,9 @@ export function SettingsForm({ settings: s }: { settings: Settings }) {
             </button>
           </div>
         ) : (
-          <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-zinc-300 px-4 py-3 text-sm text-zinc-500 hover:border-zinc-400 hover:bg-zinc-50">
+          <label htmlFor="logo-file-input" className="flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-zinc-300 px-4 py-3 text-sm text-zinc-500 hover:border-zinc-400 hover:bg-zinc-50">
             <ImagePlus className="size-4 shrink-0" />
             <span>Choose image (JPG, PNG, WEBP)</span>
-            <input
-              type="file"
-              name="logo"
-              accept="image/*"
-              className="sr-only"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (!f) return;
-                setLogoRemoved(false);
-                setLogoPreview(URL.createObjectURL(f));
-              }}
-            />
           </label>
         )}
         <Field label="Logo position">
