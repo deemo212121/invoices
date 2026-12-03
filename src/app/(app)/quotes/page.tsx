@@ -35,7 +35,7 @@ export default function QuotesPage() {
       </div>
 
       {all.length === 0 ? (
-        <div className="card flex flex-col items-center gap-3 py-16 text-center">
+        <div className="card flex flex-col items-center gap-3 py-16 text-center" data-tour="quotes-list">
           <ClipboardList className="size-10 text-zinc-300" strokeWidth={1.25} />
           <p className="font-medium">No quotes yet</p>
           <p className="text-sm text-zinc-500">
@@ -44,7 +44,7 @@ export default function QuotesPage() {
           <Link href="/pos" className="btn mt-2">Go to POS</Link>
         </div>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-6" data-tour="quotes-list">
           {open.length > 0 && (
             <section>
               <h2 className="mb-3 text-sm font-semibold text-zinc-500 uppercase tracking-wide">Open ({open.length})</h2>

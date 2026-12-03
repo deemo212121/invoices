@@ -88,7 +88,7 @@ export function SettingsForm({ settings: s }: { settings: Settings }) {
       </Field>
 
       {/* Logo */}
-      <div className="rounded-xl border border-zinc-200 p-4 space-y-3">
+      <div className="rounded-xl border border-zinc-200 p-4 space-y-3" data-tour="settings-logo">
         <div className="font-medium">Logo / photo</div>
         <div className="text-sm text-zinc-500">Shown on invoices. Keep it small — a square or horizontal image works best.</div>
         {/* File input is always in the DOM so it's included in FormData on submit */}
@@ -135,7 +135,7 @@ export function SettingsForm({ settings: s }: { settings: Settings }) {
       </div>
 
       {/* Display options */}
-      <div className="rounded-xl border border-zinc-200 p-4 space-y-3">
+      <div className="rounded-xl border border-zinc-200 p-4 space-y-3" data-tour="settings-display">
         <div className="font-medium">Display options</div>
         <input type="hidden" name="hideTin" value={hideTin ? "1" : "0"} />
         <input type="hidden" name="hideNotValidNote" value={hideNotValidNote ? "1" : "0"} />

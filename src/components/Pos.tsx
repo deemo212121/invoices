@@ -234,6 +234,7 @@ export function Pos({
             <button
               type="button"
               onClick={() => setScanning(true)}
+              data-tour="pos-scan"
               className="absolute top-1/2 right-2 -translate-y-1/2 grid size-7 place-items-center rounded-md text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
               title="Scan barcode with camera"
             >
@@ -614,6 +615,7 @@ export function Pos({
             <button
               onClick={saveAsQuote}
               disabled={pending}
+              data-tour="pos-quote"
               className="btn-secondary mt-2 flex h-10 w-full items-center justify-center gap-1.5 rounded-xl text-sm"
             >
               <ClipboardList className="size-4" /> Save as Quote

@@ -20,21 +20,29 @@ type Step = {
 const STEPS: Step[] = [
   {
     title: "Welcome to your store",
-    body: "Take a one-minute tour of selling, stock, invoices and backups. You'll click through it yourself.",
+    body: "Take a quick tour of selling, quotes, stock, invoices and settings. You'll click through it yourself.",
     action: "next",
   },
+
+  // ── Point of Sale ──────────────────────────────────────────────
   { target: "nav-pos", title: "Start selling", body: "Every walk-in sale happens here. Click Point of Sale.", action: "click", href: "/pos" },
-  { target: "pos-product", page: "/pos", needsData: true, title: "Add a product", body: "Tap a product to put it in the sale. Scanning a barcode works too.", action: "click" },
+  { target: "pos-product", page: "/pos", needsData: true, title: "Add a product", body: "Tap a product card to add it to the sale. The search box accepts product name, SKU, or barcode.", action: "click" },
   {
     target: "pos-cart", page: "/pos",
     title: "The current sale",
-    body: "Change quantities with − and +, or remove an item. Prices already include VAT.",
+    body: "Change quantities with − and +, or remove an item. Prices already include VAT if you're VAT-registered.",
+    action: "next",
+  },
+  {
+    target: "pos-scan", page: "/pos",
+    title: "Scan barcodes with your camera",
+    body: "Tap the camera icon to open a full-screen barcode scanner — no hardware needed. Android Chrome reads EAN, Code 128, QR and more. The matched product is added to the cart instantly.",
     action: "next",
   },
   {
     target: "pos-senior", page: "/pos",
-    title: "Senior citizen & PWD",
-    body: "Turn this on for the 5% discount on basic necessities. The ₱125 weekly limit per ID is tracked for you.",
+    title: "Senior citizen & PWD discount",
+    body: "Toggle this on for the 5% discount on basic necessities. The ₱125 weekly limit per ID is tracked automatically.",
     action: "next",
   },
   {
@@ -43,11 +51,19 @@ const STEPS: Step[] = [
     body: "Charging completes the sale: stock goes down and a numbered Sales Invoice is created. (We won't charge during the tour.)",
     action: "next",
   },
-  { target: "nav-products", title: "Your catalog", body: "Click Products to see everything you sell.", action: "click", href: "/products" },
+  {
+    target: "pos-quote", page: "/pos",
+    title: "Save as Quote — for online orders",
+    body: "Taking orders on Facebook or Messenger? Fill the cart and tap Save as Quote. Share the order summary with your customer — they confirm, you tap Start sale to convert it to a real invoice.",
+    action: "next",
+  },
+
+  // ── Products ──────────────────────────────────────────────────
+  { target: "nav-products", title: "Your catalog", body: "Click Products to manage everything you sell.", action: "click", href: "/products" },
   {
     target: "products-add", page: "/products",
-    title: "Add products",
-    body: "Name, SKU, barcode, prices, image, and VAT / senior-discount flags. Or import a CSV.",
+    title: "Add & edit products",
+    body: "Set the name, SKU, barcode, prices, photo, and flags like VAT-exempt or senior-eligible. The barcode field has a camera scan button too.",
     action: "next",
   },
   {
@@ -56,56 +72,89 @@ const STEPS: Step[] = [
     body: "Print barcode stickers on A4 sheets or a thermal label printer. Products without a barcode get one generated.",
     action: "next",
   },
+
+  // ── Inventory ─────────────────────────────────────────────────
   { target: "nav-inventory", title: "Stock", body: "Click Inventory.", action: "click", href: "/inventory" },
   {
     target: "inventory-form", page: "/inventory",
     title: "Record stock changes",
-    body: "Deliveries, returns, damaged items and counts. Every change is logged, so stock always adds up.",
+    body: "Log deliveries, returns, damaged items and manual counts. Every change is recorded, so stock always adds up.",
     action: "next",
   },
+
+  // ── Invoices ──────────────────────────────────────────────────
   { target: "nav-invoices", title: "Invoices", body: "Click Invoices.", action: "click", href: "/invoices" },
   {
     target: "invoices-list", page: "/invoices", needsData: true,
     title: "Every sale's invoice",
-    body: "Every sale gets a numbered Sales Invoice. Search by number or customer.",
+    body: "Every completed sale gets a numbered Sales Invoice. Search by invoice number or customer name.",
     action: "next",
   },
   { target: "invoices-first", page: "/invoices", needsData: true, title: "Open an invoice", body: "Click this invoice to open it.", action: "click" },
   {
     target: "invoice-paper", needsData: true,
     title: "A4 or thermal receipt",
-    body: "Print on an A4 page, or as an 80mm or 58mm receipt for thermal printers. The PDF follows your choice, and it's remembered.",
+    body: "Print on A4, or as an 80mm / 58mm receipt for Bluetooth thermal printers. Your paper choice is remembered.",
     action: "next",
   },
+
+  // ── Quotes ────────────────────────────────────────────────────
+  { target: "nav-quotes", title: "Quotes", body: "Click Quotes to see your saved order confirmations.", action: "click", href: "/quotes" },
+  {
+    target: "quotes-list", page: "/quotes",
+    title: "Order confirmations",
+    body: "Open quotes are orders waiting for the customer's go-ahead. Each has a Share button that sends a formatted summary via Messenger or Viber, and a Start sale button that pre-loads the POS cart.",
+    action: "next",
+  },
+
+  // ── TikTok ────────────────────────────────────────────────────
   {
     target: "nav-tiktok",
     title: "TikTok Shop: coming soon",
     body: "TikTok orders and stock will sync here automatically once TikTok approves the connection.",
     action: "next",
   },
+
+  // ── Settings ──────────────────────────────────────────────────
   { target: "nav-settings", title: "Settings", body: "Click Settings to set up your business.", action: "click", href: "/settings" },
   {
     target: "settings-vat", page: "/settings",
     title: "VAT-registered or Non-VAT",
-    body: "Choose how tax appears on invoices, and fill in your TIN and address below.",
+    body: "Choose how tax appears on invoices. Fill in your TIN, address, phone and email below.",
     action: "next",
   },
+  {
+    target: "settings-logo", page: "/settings",
+    title: "Logo & tagline",
+    body: "Upload your shop logo and add a tagline or slogan. Both print on invoices and receipts. Choose top or bottom position.",
+    action: "next",
+  },
+  {
+    target: "settings-display", page: "/settings",
+    title: "Display options",
+    body: "No TIN or VAT registration? Hide the TIN field and the 'not valid for input tax' note from invoices with one toggle each.",
+    action: "next",
+  },
+
+  // ── Backup ────────────────────────────────────────────────────
   { target: "tab-backup", title: "Backups", body: "Click Backup & Restore.", action: "click", href: "/settings/backup" },
   {
     target: "backup-download", page: "/settings/backup",
     title: "One-click backup",
-    body: "Your store lives only in this browser. Download a backup ZIP often: it moves your store to another device and saves you if the browser is cleared.",
+    body: "Your store lives only in this browser. Download a backup ZIP regularly — it moves your data to another device and protects you if the browser is cleared.",
     action: "next",
   },
+
+  // ── Finish ────────────────────────────────────────────────────
   {
-    title: "You're all set",
-    body: "That's the tour. You can take it again any time from \"Take the tour\" at the bottom of the sidebar (in the Menu on a phone).",
+    title: "You're all set! 🎉",
+    body: "That's the full tour. You can take it again any time from \"Take the tour\" at the bottom of the sidebar (in the Menu on a phone).",
     action: "next",
   },
 ];
 
 // Bump the version when the steps change, so everyone sees the updated guide once.
-const KEY = "guided-tour-v2";
+const KEY = "guided-tour-v3";
 const PAD = 8;
 const read = () => {
   try {
