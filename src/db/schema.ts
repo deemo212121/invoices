@@ -194,6 +194,40 @@ export const marketplaceListings = sqliteTable(
   (t) => [uniqueIndex("listings_channel_sku_idx").on(t.channel, t.externalSkuId)],
 );
 
+// ---------- quotes ----------
+
+export const QUOTE_STATUSES = ["open", "converted", "cancelled"] as const;
+export type QuoteStatus = (typeof QUOTE_STATUSES)[number];
+
+export const quotes = sqliteTable("quotes", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  quoteNumber: text("quote_number").notNull().unique(),
+  customerId: integer("customer_id").references(() => customers.id),
+  buyerName: text("buyer_name").notNull().default(""),
+  buyerPhone: text("buyer_phone").notNull().default(""),
+  note: text("note").notNull().default(""),
+  subtotal: real("subtotal").notNull(),
+  discount: real("discount").notNull().default(0),
+  total: real("total").notNull(),
+  status: text("status", { enum: QUOTE_STATUSES }).notNull().default("open"),
+  createdAt: text("created_at").notNull().default(now),
+  updatedAt: text("updated_at").notNull().default(now),
+});
+
+export const quoteItems = sqliteTable("quote_items", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  quoteId: integer("quote_id").notNull().references(() => quotes.id),
+  productId: integer("product_id").notNull().references(() => products.id),
+  name: text("name").notNull(),
+  sku: text("sku").notNull(),
+  quantity: integer("quantity").notNull(),
+  unitPrice: real("unit_price").notNull(),
+  lineTotal: real("line_total").notNull(),
+});
+
+export type Quote = typeof quotes.$inferSelect;
+export type QuoteItem = typeof quoteItems.$inferSelect;
+
 // Every marketplace order seen, whether it became a sale, and why not if it didn't.
 export const marketplaceOrders = sqliteTable(
   "marketplace_orders",

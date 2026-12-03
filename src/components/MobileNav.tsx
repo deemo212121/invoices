@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Boxes,
+  ClipboardList,
   Compass,
   FileText,
   LayoutDashboard,
@@ -26,6 +27,7 @@ const ALL: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/inventory", label: "Inventory", icon: Boxes },
   { href: "/customers", label: "Customers", icon: Users },
   { href: "/invoices", label: "Invoices", icon: FileText },
+  { href: "/quotes", label: "Quotes", icon: ClipboardList },
   { href: "/tiktok", label: "TikTok Shop", icon: Store },
   { href: "/settings", label: "Settings", icon: Settings },
 ];

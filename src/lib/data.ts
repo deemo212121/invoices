@@ -1,6 +1,6 @@
 import { and, desc, eq, gte, isNull, like, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
-import { customers, inventoryMovements, products, saleItems, sales, settings } from "@/db/schema";
+import { customers, inventoryMovements, products, quoteItems, quotes, saleItems, sales, settings } from "@/db/schema";
 
 export function getSettings() {
   return db.select().from(settings).where(eq(settings.id, 1)).get()!;
@@ -191,6 +191,38 @@ export function dashboardStats() {
     .all();
   return { today, productCount, lowStock };
 }
+
+// ---------- quotes ----------
+
+export function listQuotes(status?: string) {
+  return db
+    .select({
+      id: quotes.id,
+      quoteNumber: quotes.quoteNumber,
+      buyerName: quotes.buyerName,
+      buyerPhone: quotes.buyerPhone,
+      total: quotes.total,
+      status: quotes.status,
+      createdAt: quotes.createdAt,
+      customerName: customers.name,
+      itemCount: sql<number>`(select coalesce(sum(${quoteItems.quantity}), 0) from ${quoteItems} where ${quoteItems.quoteId} = ${quotes.id})`,
+    })
+    .from(quotes)
+    .leftJoin(customers, eq(customers.id, quotes.customerId))
+    .where(status ? eq(quotes.status, status as "open" | "converted" | "cancelled") : undefined)
+    .orderBy(desc(quotes.id))
+    .all();
+}
+
+export function getQuote(id: number) {
+  const quote = db.select().from(quotes).where(eq(quotes.id, id)).get();
+  if (!quote) return undefined;
+  const items = db.select().from(quoteItems).where(eq(quoteItems.quoteId, id)).orderBy(quoteItems.id).all();
+  const customer = quote.customerId ? db.select().from(customers).where(eq(customers.id, quote.customerId)).get() : undefined;
+  return { quote, items, customer, business: getSettings() };
+}
+
+export type FullQuote = NonNullable<ReturnType<typeof getQuote>>;
 
 export function recentSaleItems(limit = 8) {
   return db

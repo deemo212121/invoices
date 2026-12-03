@@ -1,13 +1,14 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
-import { ImagePlus, Trash2 } from "lucide-react";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { Camera, ImagePlus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { saveProduct } from "@/app/actions/products";
 import { fileUrl } from "@/lib/files";
 import type { FormState } from "@/lib/form-state";
 import type { Product } from "@/db/schema";
 import { Field, FormMessage } from "./ui";
+import { BarcodeScanner } from "./BarcodeScanner";
 
 /** A titled block inside the product form, with its explanation on the left on wide screens. */
 function Section({ title, hint, first, children }: { title: string; hint?: string; first?: boolean; children: React.ReactNode }) {
@@ -44,12 +45,22 @@ export function ProductForm({ product, categories, brands }: { product?: Product
   const p = product;
   const [preview, setPreview] = useState<string | null>(() => fileUrl(p?.imagePath));
   const [removed, setRemoved] = useState(false);
+  const [barcodeScanning, setBarcodeScanning] = useState(false);
+  const [barcodeValue, setBarcodeValue] = useState(p?.barcode ?? "");
+  const barcodeRef = useRef<HTMLInputElement>(null);
 
   // Release object URLs created for local previews.
   // (Stored images share a cached URL; only previews of a newly chosen file are released.)
   useEffect(() => () => void (preview?.startsWith("blob:") && preview !== fileUrl(p?.imagePath) && URL.revokeObjectURL(preview)), [preview, p?.imagePath]);
 
   return (
+    <>
+    {barcodeScanning && (
+      <BarcodeScanner
+        onScan={(value) => { setBarcodeValue(value); setBarcodeScanning(false); }}
+        onClose={() => setBarcodeScanning(false)}
+      />
+    )}
     <form action={action} className="card p-6">
       {p && <input type="hidden" name="id" value={p.id} />}
       {removed && <input type="hidden" name="removeImage" value="on" />}
@@ -66,7 +77,24 @@ export function ProductForm({ product, categories, brands }: { product?: Product
             <input name="sku" required defaultValue={p?.sku} className="input font-mono" placeholder="BEV-001" />
           </Field>
           <Field label="Barcode">
-            <input name="barcode" defaultValue={p?.barcode ?? ""} className="input font-mono" placeholder="Scan or type" />
+            <div className="flex gap-1.5">
+              <input
+                ref={barcodeRef}
+                name="barcode"
+                value={barcodeValue}
+                onChange={(e) => setBarcodeValue(e.target.value)}
+                className="input font-mono flex-1"
+                placeholder="Scan or type"
+              />
+              <button
+                type="button"
+                onClick={() => setBarcodeScanning(true)}
+                className="btn-secondary shrink-0 px-3"
+                title="Scan with camera"
+              >
+                <Camera className="size-4" />
+              </button>
+            </div>
           </Field>
           <Field label="Category">
             <input name="category" list="categories" defaultValue={p?.category} className="input" />
@@ -173,5 +201,6 @@ export function ProductForm({ product, categories, brands }: { product?: Product
         </button>
       </div>
     </form>
+    </>
   );
 }

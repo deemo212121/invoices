@@ -2,12 +2,14 @@
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, Minus, Package, Plus, ScanLine, Search, ShoppingBag, Trash2, X } from "lucide-react";
+import { Camera, ChevronDown, ClipboardList, Minus, Package, Plus, Search, ShoppingBag, Trash2, X } from "lucide-react";
 import { completeSale, getSeniorWeeklyUsage } from "@/app/actions/sales";
+import { saveQuote } from "@/app/actions/quotes";
 import { fileUrl } from "@/lib/files";
 import { invoiceHref } from "@/lib/links";
 import { money, PAYMENT_METHODS, round2 } from "@/lib/format";
 import { BUYER_INFO_THRESHOLD, computeSale, SENIOR_WEEKLY_PURCHASE_CAP, VAT_RATE } from "@/lib/tax";
+import { BarcodeScanner } from "./BarcodeScanner";
 
 type PosProduct = {
   id: number;
@@ -29,27 +31,35 @@ export function Pos({
   customers,
   currency,
   vatRegistered,
+  initialCart,
+  initialBuyerName,
+  initialBuyerPhone,
 }: {
   products: PosProduct[];
   customers: PosCustomer[];
   currency: string;
   vatRegistered: boolean;
+  initialCart?: Record<number, number>;
+  initialBuyerName?: string;
+  initialBuyerPhone?: string;
 }) {
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
-  const [cart, setCart] = useState<Record<number, number>>({}); // productId -> qty
+  const [cart, setCart] = useState<Record<number, number>>(initialCart ?? {}); // productId -> qty
   const [discountType, setDiscountType] = useState<"amount" | "percent">("amount");
   const [discountValue, setDiscountValue] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<string>(PAYMENT_METHODS[0]);
   const [amountPaid, setAmountPaid] = useState("");
   const [customerId, setCustomerId] = useState("");
-  const [buyer, setBuyer] = useState({ name: "", address: "", tin: "" });
+  const [buyer, setBuyer] = useState({ name: initialBuyerName ?? "", address: "", tin: "" });
+  const [buyerPhone, setBuyerPhone] = useState(initialBuyerPhone ?? "");
   const [showBuyer, setShowBuyer] = useState(false);
   const [senior, setSenior] = useState<{ type: "senior" | "pwd"; name: string; idNumber: string } | null>(null);
   const [seniorUsed, setSeniorUsed] = useState(0);
   const [error, setError] = useState("");
   const [cartOpen, setCartOpen] = useState(false); // phones only: the cart is a full-screen sheet
+  const [scanning, setScanning] = useState(false);
   const [pending, startTransition] = useTransition();
 
   const byId = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
@@ -155,6 +165,7 @@ export function Pos({
     setDiscountValue("");
     setAmountPaid("");
     chooseCustomer("");
+    setBuyerPhone("");
     setShowBuyer(false);
     setSenior(null);
     setError("");
@@ -178,8 +189,35 @@ export function Pos({
     });
   }
 
+  function saveAsQuote() {
+    setError("");
+    startTransition(async () => {
+      const res = await saveQuote({
+        items: lines.map((l) => ({ productId: l.p.id, quantity: l.qty })),
+        customerId: customerId ? Number(customerId) : null,
+        buyerName: buyer.name,
+        buyerPhone,
+        note: "",
+        discountAmount: Number(discountValue) || 0,
+      });
+      if (res.ok) router.push(`/quotes/item?id=${res.quoteId}`);
+      else setError(res.error);
+    });
+  }
+
   return (
     <div className="flex flex-col gap-5 lg:h-[calc(100dvh-3rem)] lg:flex-row">
+      {scanning && (
+        <BarcodeScanner
+          onScan={(value) => {
+            setSearch(value);
+            setScanning(false);
+            const exact = products.find((p) => p.barcode?.toLowerCase() === value.toLowerCase() || p.sku.toLowerCase() === value.toLowerCase());
+            if (exact) { add(exact); setSearch(""); }
+          }}
+          onClose={() => setScanning(false)}
+        />
+      )}
       {/* ───────────── Product picker ───────────── */}
       <section className="card flex min-h-[60vh] min-w-0 flex-1 flex-col overflow-hidden p-0 lg:min-h-0">
         <div className="space-y-3 border-b border-zinc-100 p-4">
@@ -193,7 +231,14 @@ export function Pos({
               placeholder="Search products, or scan a barcode and press Enter"
               className="input h-11 pr-10 pl-9"
             />
-            <ScanLine className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-zinc-300" />
+            <button
+              type="button"
+              onClick={() => setScanning(true)}
+              className="absolute top-1/2 right-2 -translate-y-1/2 grid size-7 place-items-center rounded-md text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
+              title="Scan barcode with camera"
+            >
+              <Camera className="size-4" />
+            </button>
           </div>
           {categories.length > 0 && (
             <div className="scroll-thin -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5">
@@ -400,6 +445,12 @@ export function Pos({
               className="input"
             />
             <input
+              value={buyerPhone}
+              onChange={(e) => setBuyerPhone(e.target.value)}
+              placeholder="Phone number"
+              className="input"
+            />
+            <input
               value={buyer.address}
               onChange={(e) => setBuyer({ ...buyer, address: e.target.value })}
               placeholder="Address"
@@ -559,6 +610,15 @@ export function Pos({
           >
             {pending ? "Processing…" : lines.length ? `Charge ${fmt(t.total)}` : "Add items to charge"}
           </button>
+          {lines.length > 0 && (
+            <button
+              onClick={saveAsQuote}
+              disabled={pending}
+              className="btn-secondary mt-2 flex h-10 w-full items-center justify-center gap-1.5 rounded-xl text-sm"
+            >
+              <ClipboardList className="size-4" /> Save as Quote
+            </button>
+          )}
         </div>
       </aside>
     </div>
