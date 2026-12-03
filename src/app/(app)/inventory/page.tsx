@@ -23,7 +23,7 @@ export default function InventoryPage() {
   const pages = Math.max(1, Math.ceil(total / PER_PAGE));
   const page = Math.min(Math.max(1, Number(sp.page) || 1), pages);
   const rows = listMovements({ type, productId, limit: PER_PAGE, offset: (page - 1) * PER_PAGE });
-  const options = listProducts().map((p) => ({ id: p.id, name: p.name, sku: p.sku, quantity: p.quantity }));
+  const options = listProducts().map((p) => ({ id: p.id, name: p.name, sku: p.sku, barcode: p.barcode, quantity: p.quantity }));
 
   const href = (params: { type?: string; page?: number; product?: number | null }) => {
     const q = new URLSearchParams();
