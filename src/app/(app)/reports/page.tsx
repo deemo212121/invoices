@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { getSettings, revenueStats, topProductsByRevenue, revenueByDay, revenueByMonth } from "@/lib/data";
+import { getSettings, revenueStats, topProductsByRevenue, revenueByDay, revenueByMonth, stockValueSummary, stockValueByProduct } from "@/lib/data";
 import { money } from "@/lib/format";
 import { ColumnChart } from "@/components/charts/ColumnChart";
 import { BarList } from "@/components/charts/BarList";
 import { useLive } from "@/db/live";
-import { TrendingUp } from "lucide-react";
+import { Package, TrendingUp } from "lucide-react";
+import Link from "next/link";
+import { productHref } from "@/lib/links";
 
 type Period = "today" | "week" | "month" | "year" | "all";
 
@@ -65,6 +67,10 @@ export default function ReportsPage() {
   const avg = stats.count > 0 ? stats.total / stats.count : 0;
   const top = topProductsByRevenue(from, to, 10);
 
+  // Stock value — always current, not period-filtered
+  const sv = stockValueSummary();
+  const svProducts = stockValueByProduct();
+
   // Chart data: daily for today/week/month, monthly for year/all
   const useDailyChart = period === "today" || period === "week" || period === "month";
   const chartData = useDailyChart
@@ -89,11 +95,9 @@ export default function ReportsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">Revenue</h1>
-          <p className="text-sm text-zinc-500">Sales totals and top products for the selected period.</p>
-        </div>
+      <div>
+        <h1 className="text-xl font-semibold tracking-tight">Revenue & Stock Value</h1>
+        <p className="text-sm text-zinc-500">Sales totals, top products, and current inventory worth.</p>
       </div>
 
       {/* Period selector */}
@@ -152,6 +156,81 @@ export default function ReportsPage() {
           format={fmt}
           empty="No sales data for this period."
         />
+      </section>
+
+      {/* ── Stock Value ── */}
+      <div>
+        <h2 className="mb-3 text-base font-semibold tracking-tight">Current Stock Value</h2>
+        <p className="mb-4 text-sm text-zinc-500">How much your unsold inventory is worth right now — not affected by the period filter above.</p>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <StatCard
+          label="Value at cost"
+          value={fmt(sv.totalCost)}
+          sub={`${sv.productCount} product${sv.productCount === 1 ? "" : "s"} · ${sv.totalUnits.toLocaleString()} units`}
+        />
+        <StatCard
+          label="Value at selling price"
+          value={fmt(sv.totalSell)}
+          sub="Potential revenue if sold"
+          accent
+        />
+        <StatCard
+          label="Potential profit"
+          value={fmt(sv.totalSell - sv.totalCost)}
+          sub="Selling price minus cost"
+        />
+      </div>
+
+      <section className="card overflow-hidden p-0">
+        <div className="flex items-center gap-2 border-b border-zinc-100 px-5 py-4">
+          <Package className="size-4 text-zinc-400" strokeWidth={1.75} />
+          <h2 className="font-semibold tracking-tight">Stock value by product</h2>
+        </div>
+        {svProducts.length === 0 ? (
+          <p className="py-12 text-center text-sm text-zinc-500">No products with stock.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="table w-full">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th className="text-right">Qty</th>
+                  <th className="text-right col-sm">Cost/unit</th>
+                  <th className="text-right">Value at cost</th>
+                  <th className="text-right col-sm">Sell/unit</th>
+                  <th className="text-right">Value at sell</th>
+                </tr>
+              </thead>
+              <tbody>
+                {svProducts.map((p) => (
+                  <tr key={p.id}>
+                    <td>
+                      <Link href={productHref(p.id)} className="hover:underline">
+                        {p.name}
+                      </Link>
+                      <div className="text-xs text-zinc-400 font-mono">{p.sku}</div>
+                    </td>
+                    <td className="text-right tabular-nums">{p.quantity}</td>
+                    <td className="text-right tabular-nums col-sm">{fmt(p.costPrice)}</td>
+                    <td className="text-right tabular-nums font-medium">{fmt(p.costValue)}</td>
+                    <td className="text-right tabular-nums col-sm">{fmt(p.sellingPrice)}</td>
+                    <td className="text-right tabular-nums font-medium text-emerald-700">{fmt(p.sellValue)}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr className="border-t-2 border-zinc-200 font-semibold">
+                  <td colSpan={3}>Total</td>
+                  <td className="text-right tabular-nums">{fmt(sv.totalCost)}</td>
+                  <td />
+                  <td className="text-right tabular-nums text-emerald-700">{fmt(sv.totalSell)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        )}
       </section>
     </div>
   );

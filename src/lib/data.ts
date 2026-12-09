@@ -344,3 +344,34 @@ export function revenueByMonth(from?: string, to?: string) {
     .orderBy(sql`strftime('%Y-%m', ${sales.createdAt})`)
     .all();
 }
+
+export function stockValueSummary() {
+  return db
+    .select({
+      totalCost: sql<number>`coalesce(sum(${products.quantity} * ${products.costPrice}), 0)`,
+      totalSell: sql<number>`coalesce(sum(${products.quantity} * ${products.sellingPrice}), 0)`,
+      totalUnits: sql<number>`coalesce(sum(${products.quantity}), 0)`,
+      productCount: sql<number>`count(*)`,
+    })
+    .from(products)
+    .where(and(eq(products.archived, false), sql`${products.quantity} > 0`))
+    .get()!;
+}
+
+export function stockValueByProduct() {
+  return db
+    .select({
+      id: products.id,
+      name: products.name,
+      sku: products.sku,
+      quantity: products.quantity,
+      costPrice: products.costPrice,
+      sellingPrice: products.sellingPrice,
+      costValue: sql<number>`${products.quantity} * ${products.costPrice}`,
+      sellValue: sql<number>`${products.quantity} * ${products.sellingPrice}`,
+    })
+    .from(products)
+    .where(and(eq(products.archived, false), sql`${products.quantity} > 0`))
+    .orderBy(desc(sql`${products.quantity} * ${products.costPrice}`))
+    .all();
+}
