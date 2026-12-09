@@ -1,8 +1,9 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { startTour } from "./GuidedTour";
+import { startTour, startWhatsNew, hasUnseenWhatsNew } from "./GuidedTour";
 import {
   Boxes,
   ClipboardList,
@@ -13,6 +14,7 @@ import {
   Package,
   Settings,
   ShoppingCart,
+  Sparkles,
   Store,
   TrendingUp,
   Users,
@@ -33,6 +35,13 @@ const NAV: { href: string; label: string; icon: LucideIcon }[] = [
 
 export function Sidebar({ businessName, vatRegistered }: { businessName: string; vatRegistered: boolean }) {
   const pathname = usePathname();
+  const [hasNew, setHasNew] = useState(false);
+  useEffect(() => {
+    setHasNew(hasUnseenWhatsNew());
+    const clear = () => setHasNew(false);
+    window.addEventListener("whats-new-seen", clear);
+    return () => window.removeEventListener("whats-new-seen", clear);
+  }, []);
   const active = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
   const initials = businessName
     .replace(/\(.*?\)/g, "")
@@ -78,7 +87,15 @@ export function Sidebar({ businessName, vatRegistered }: { businessName: string;
         ))}
       </nav>
 
-      <div className="space-y-3 px-3 pb-5">
+      <div className="space-y-1 px-3 pb-5">
+        <button
+          onClick={startWhatsNew}
+          className="group flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-zinc-400 transition hover:bg-white/5 hover:text-zinc-100"
+        >
+          <Sparkles className="size-[18px] text-zinc-500 group-hover:text-sky-300" strokeWidth={1.75} />
+          <span className="flex-1 text-left">What's new</span>
+          {hasNew && <span className="size-2 rounded-full bg-sky-400 ring-2 ring-zinc-950" />}
+        </button>
         <button
           onClick={startTour}
           data-tour="tour-restart"
@@ -87,7 +104,7 @@ export function Sidebar({ businessName, vatRegistered }: { businessName: string;
           <Compass className="size-[18px] text-zinc-500 group-hover:text-amber-300" strokeWidth={1.75} />
           Take the tour
         </button>
-        <div className="px-3 text-[11px] text-zinc-600">Works offline · data stays on this device</div>
+        <div className="px-3 pt-2 text-[11px] text-zinc-600">Works offline · data stays on this device</div>
       </div>
     </aside>
   );

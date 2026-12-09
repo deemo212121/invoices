@@ -102,7 +102,7 @@ export default function ReportsPage() {
       </div>
 
       {/* Period selector */}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2" data-tour="reports-period">
         {PERIODS.map((p) => (
           <button
             key={p.key}
@@ -178,7 +178,7 @@ export default function ReportsPage() {
       </section>
 
       {/* ── Stock Value ── */}
-      <div>
+      <div data-tour="reports-stock">
         <h2 className="mb-3 text-base font-semibold tracking-tight">Current Stock Value</h2>
         <p className="mb-4 text-sm text-zinc-500">How much your unsold inventory is worth right now — not affected by the period filter above.</p>
       </div>

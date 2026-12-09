@@ -4,17 +4,14 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { usePathname, useRouter } from "next/navigation";
 import { MousePointerClick, Sparkles, X } from "lucide-react";
 
-// First-run walkthrough. Everything outside the highlighted element is blocked; "click" steps
-// continue only when the highlighted element itself is clicked (so people learn by doing).
-
 type Step = {
-  target?: string; // data-tour id; omitted = centered card
+  target?: string;
   title: string;
   body: string;
   action: "click" | "next";
-  href?: string; // menu steps: page to open when the menu item isn't visible (e.g. on a phone)
-  page?: string; // the page this step is on; the tour opens it if you're somewhere else
-  needsData?: boolean; // skipped when there's nothing to point at yet (a new store with no products or sales)
+  href?: string;
+  page?: string;
+  needsData?: boolean;
 };
 
 const STEPS: Step[] = [
@@ -153,29 +150,80 @@ const STEPS: Step[] = [
   },
 ];
 
-// Bump the version when the steps change, so everyone sees the updated guide once.
+// ── What's New tour ────────────────────────────────────────────
+const WHATS_NEW_STEPS: Step[] = [
+  {
+    title: "Here's what's new ✨",
+    body: "A quick look at the latest features added to your store. Tap Next to go through them.",
+    action: "next",
+  },
+  {
+    target: "pos-scan", page: "/pos",
+    title: "Barcode camera scanning",
+    body: "Tap the camera icon in the POS search bar to scan any product's barcode with your phone. No hardware scanner needed — Android Chrome reads EAN, Code 128, QR, and more.",
+    action: "next",
+  },
+  {
+    target: "pos-quote", page: "/pos",
+    title: "Save as Quote — online orders",
+    body: "Taking orders on Facebook or Messenger? Fill the cart and tap Save as Quote. Share the order summary with your customer — when they confirm, tap Start sale to convert it to a real invoice.",
+    action: "next",
+  },
+  { target: "nav-quotes", title: "Quotes list", body: "Click Quotes to see all your saved order confirmations.", action: "click", href: "/quotes" },
+  {
+    target: "quotes-list", page: "/quotes",
+    title: "Open and converted quotes",
+    body: "Open quotes are waiting for the customer. Each has a Share button for Messenger/Viber and a Start sale button that pre-loads the POS cart. Completed ones show as Converted.",
+    action: "next",
+  },
+  { target: "nav-reports", title: "Revenue reports", body: "Click Revenue to see your earnings.", action: "click", href: "/reports" },
+  {
+    target: "reports-period", page: "/reports",
+    title: "Filter by period",
+    body: "Switch between Today, This week, This month, This year, or All time. The chart, top products, and payment breakdown all update instantly.",
+    action: "next",
+  },
+  {
+    target: "reports-stock", page: "/reports",
+    title: "Current stock value",
+    body: "See how much your unsold inventory is worth — at cost price, at selling price, and the potential profit. Broken down product by product.",
+    action: "next",
+  },
+  {
+    title: "You're all caught up! 🎉",
+    body: "That's everything new. You can replay this anytime from \"What's New\" in the sidebar.",
+    action: "next",
+  },
+];
+
 const KEY = "guided-tour-v3";
+const WHATS_NEW_KEY = "whats-new-v1";
+
 const PAD = 8;
-const read = () => {
-  try {
-    return localStorage.getItem(KEY);
-  } catch {
-    return "done"; // storage blocked: never trap anyone in the tour
-  }
-};
-const write = (v: string) => {
-  try {
-    localStorage.setItem(KEY, v);
-  } catch {}
-};
+const read = () => { try { return localStorage.getItem(KEY); } catch { return "done"; } };
+const write = (v: string) => { try { localStorage.setItem(KEY, v); } catch {} };
+const readNew = () => { try { return localStorage.getItem(WHATS_NEW_KEY); } catch { return "done"; } };
+const writeNew = (v: string) => { try { localStorage.setItem(WHATS_NEW_KEY, v); } catch {} };
+
+export function hasUnseenWhatsNew(): boolean {
+  try { return localStorage.getItem(WHATS_NEW_KEY) !== "done"; } catch { return false; }
+}
+
+export function startTour() {
+  window.dispatchEvent(new Event("start-tour"));
+}
+
+export function startWhatsNew() {
+  window.dispatchEvent(new Event("start-whats-new"));
+}
 
 type Rect = { top: number; left: number; width: number; height: number };
 
 export function GuidedTour() {
   const router = useRouter();
   const pathname = usePathname();
+  const [mode, setMode] = useState<"tour" | "whats-new">("tour");
   const [step, setStep] = useState<number | null>(null);
-  // Position of the highlighted element, tagged with the step it was measured for.
   const [tracked, setTracked] = useState<{ step: number; rect: Rect | null; missing: boolean }>({
     step: -1,
     rect: null,
@@ -184,59 +232,60 @@ export function GuidedTour() {
   const card = useRef<HTMLDivElement>(null);
   const [cardSize, setCardSize] = useState({ w: 340, h: 180 });
 
-  // Start on first visit; resume an unfinished tour after a reload; restart on request.
+  const steps = mode === "whats-new" ? WHATS_NEW_STEPS : STEPS;
+
   useEffect(() => {
-    // Deferred so the first render matches the server (storage only exists in the browser).
     const t = setTimeout(() => {
       const saved = read();
-      if (saved === null) setStep(0);
-      else if (saved !== "done" && Number.isInteger(Number(saved))) setStep(Number(saved));
+      if (saved === null) { setMode("tour"); setStep(0); }
+      else if (saved !== "done" && Number.isInteger(Number(saved))) { setMode("tour"); setStep(Number(saved)); }
     }, 300);
-    const restart = () => setStep(0);
+    const restart = () => { setMode("tour"); setStep(0); };
+    const whatsNew = () => {
+      writeNew("done");
+      window.dispatchEvent(new Event("whats-new-seen"));
+      setMode("whats-new");
+      setStep(0);
+    };
     window.addEventListener("start-tour", restart);
+    window.addEventListener("start-whats-new", whatsNew);
     return () => {
       clearTimeout(t);
       window.removeEventListener("start-tour", restart);
+      window.removeEventListener("start-whats-new", whatsNew);
     };
   }, []);
 
   const finish = useCallback(() => {
-    write("done");
+    if (mode === "tour") write("done"); else writeNew("done");
     setStep(null);
-  }, []);
+  }, [mode]);
 
   const next = useCallback(() => {
     setStep((s) => {
       if (s === null) return s;
-      if (s + 1 >= STEPS.length) {
-        write("done");
+      const len = mode === "whats-new" ? WHATS_NEW_STEPS.length : STEPS.length;
+      if (s + 1 >= len) {
+        if (mode === "tour") write("done"); else writeNew("done");
         return null;
       }
-      write(String(s + 1));
+      if (mode === "tour") write(String(s + 1));
       return s + 1;
     });
-  }, []);
+  }, [mode]);
 
-  const current = step !== null ? STEPS[step] : null;
+  const current = step !== null ? steps[step] : null;
 
-  // Find and track the highlighted element (it may appear after a page change).
   useEffect(() => {
     if (!current?.target || step === null) return;
     let scrolled = false;
     const started = Date.now();
     const measure = () => {
-      // The same target can exist twice (sidebar and mobile bar); use the one that is visible.
       const all = [...document.querySelectorAll<HTMLElement>(`[data-tour="${current.target}"]`)];
       const el = all.find((e) => e.getClientRects().length > 0 && e.getBoundingClientRect().width > 0);
-      // Let the page reveal what the tour needs (e.g. open the cart sheet on a phone).
       window.dispatchEvent(new CustomEvent("tour:reveal", { detail: current.target }));
       if (!el) {
-        // Nothing to show yet (e.g. no products in a new store): move on instead of waiting.
-        if (current.needsData && Date.now() - started > 1000) {
-          next();
-          return;
-        }
-        // Present but hidden (e.g. the desktop sidebar on a phone): no point waiting.
+        if (current.needsData && Date.now() - started > 1000) { next(); return; }
         setTracked({ step, rect: null, missing: all.length > 0 || Date.now() - started > 2000 });
         return;
       }
@@ -244,7 +293,6 @@ export function GuidedTour() {
         scrolled = true;
         const r = el.getBoundingClientRect();
         const tall = r.height > window.innerHeight * 0.7;
-        // Tall elements (like a long table): only make sure their top is in view.
         if (tall ? r.top < 0 || r.top > window.innerHeight * 0.5 : r.top < 0 || r.bottom > window.innerHeight) {
           el.scrollIntoView({ block: tall ? "start" : "center", behavior: "smooth" });
         }
@@ -272,12 +320,10 @@ export function GuidedTour() {
     };
   }, [current, step, next]);
 
-  // Each step happens on its own page: go there if the user wandered off (or resumed elsewhere).
   useEffect(() => {
     if (current?.page && pathname !== current.page) router.push(current.page);
   }, [current, pathname, router]);
 
-  // "Click" steps advance when the highlighted element itself is clicked (the click still happens).
   useEffect(() => {
     if (!current || current.action !== "click" || !current.target) return;
     const onClick = (e: MouseEvent) => {
@@ -298,13 +344,11 @@ export function GuidedTour() {
   const live = tracked.step === step && !!current.target;
   const rect = live ? tracked.rect : null;
   const missing = live && tracked.missing;
-  // Waiting for the next page to show its element: keep the card hidden instead of jumping.
   const waiting = !!current.target && !rect && !missing;
   const goThere = missing && current.action === "click" && current.href;
 
   const vw = typeof window === "undefined" ? 1280 : window.innerWidth;
   const vh = typeof window === "undefined" ? 800 : window.innerHeight;
-  // Kept inside the screen, so a long table doesn't push the highlight (and the card's room) off it.
   const hole = rect
     ? (() => {
         const top = Math.max(4, rect.top - PAD);
@@ -315,11 +359,9 @@ export function GuidedTour() {
       })()
     : null;
 
-  // Card placement: beside sidebar items, otherwise below (or above when there's no room).
   const cardW = Math.min(340, vw - 32);
   let cardStyle: React.CSSProperties;
   if (vw < 640) {
-    // Phones: a sheet at the top or bottom, whichever side of the highlight has more room.
     const low = hole && hole.top > vh - (hole.top + hole.height);
     cardStyle = low ? { top: 16, left: 16 } : { top: vh - cardSize.h - 16, left: 16 };
   } else if (!hole) {
@@ -338,7 +380,6 @@ export function GuidedTour() {
       top = hole.top - gap - cardSize.h;
       left = hole.left + hole.width / 2 - cardSize.w / 2;
     } else {
-      // Tall element: sit inside the viewport next to it.
       top = vh - cardSize.h - 24;
       left = hole.left - cardSize.w - gap > 16 ? hole.left - cardSize.w - gap : vw - cardSize.w - 24;
     }
@@ -349,25 +390,21 @@ export function GuidedTour() {
   }
 
   const shade = "fixed bg-zinc-950/65 transition-all duration-200";
-  const total = STEPS.length - 2; // welcome and finish aren't counted
+  const isWhatsNew = mode === "whats-new";
+  const total = steps.length - 2;
 
   return (
-    <div className="print:hidden" role="dialog" aria-modal="true" aria-label="Guided tour">
+    <div className="print:hidden" role="dialog" aria-modal="true" aria-label={isWhatsNew ? "What's new" : "Guided tour"}>
       {hole ? (
         <>
-          {/* Four panels around the highlight block every click outside it. */}
           <div className={shade} style={{ top: 0, left: 0, right: 0, height: Math.max(0, hole.top), zIndex: 60 }} />
           <div className={shade} style={{ top: hole.top + hole.height, left: 0, right: 0, bottom: 0, zIndex: 60 }} />
           <div className={shade} style={{ top: hole.top, left: 0, width: Math.max(0, hole.left), height: hole.height, zIndex: 60 }} />
+          <div className={shade} style={{ top: hole.top, left: hole.left + hole.width, right: 0, height: hole.height, zIndex: 60 }} />
           <div
-            className={shade}
-            style={{ top: hole.top, left: hole.left + hole.width, right: 0, height: hole.height, zIndex: 60 }}
-          />
-          {/* Glow ring; on "next" steps it also blocks the element itself. */}
-          <div
-            className={`fixed rounded-xl ring-2 ring-amber-300 shadow-[0_0_0_6px_rgba(252,211,77,0.25),0_0_32px_rgba(252,211,77,0.35)] transition-all duration-200 ${
-              current.action === "click" ? "pointer-events-none animate-pulse" : ""
-            }`}
+            className={`fixed rounded-xl ring-2 shadow-[0_0_0_6px_rgba(252,211,77,0.25),0_0_32px_rgba(252,211,77,0.35)] transition-all duration-200 ${
+              isWhatsNew ? "ring-sky-400 shadow-[0_0_0_6px_rgba(56,189,248,0.2),0_0_32px_rgba(56,189,248,0.3)]" : "ring-amber-300"
+            } ${current.action === "click" ? "pointer-events-none animate-pulse" : ""}`}
             style={{ ...hole, zIndex: 61 }}
           />
         </>
@@ -383,69 +420,59 @@ export function GuidedTour() {
         style={{ ...cardStyle, width: cardW, zIndex: 62 }}
       >
         <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-2 text-xs font-medium text-amber-600">
+          <div className={`flex items-center gap-2 text-xs font-medium ${isWhatsNew ? "text-sky-600" : "text-amber-600"}`}>
             <Sparkles className="size-3.5" />
-            {step === 0 || step === STEPS.length - 1 ? "Guided tour" : `Step ${step} of ${total}`}
+            {step === 0 || step === steps.length - 1
+              ? (isWhatsNew ? "What's new" : "Guided tour")
+              : `${isWhatsNew ? "New" : "Step"} ${step} of ${total}`}
           </div>
-          <button onClick={finish} className="-m-1 rounded-md p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700" aria-label="End tour">
+          <button onClick={finish} className="-m-1 rounded-md p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700" aria-label="Close">
             <X className="size-4" />
           </button>
         </div>
         <h3 className="mt-2 text-base font-semibold tracking-tight text-zinc-900">{current.title}</h3>
         <p className="mt-1 text-sm leading-relaxed text-zinc-600">
           {goThere
-            ? current.body.replace(/^Click [^.]*\.\s*/, "") || "It's in the menu. Tap “Take me there” to open it."
+            ? current.body.replace(/^Click [^.]*\.\s*/, "") || "It's in the menu. Tap \"Take me there\" to open it."
             : missing
               ? current.action === "next"
-                ? current.body // just information: no need to point at it
+                ? current.body
                 : "This part isn't on screen right now. You can skip ahead."
               : current.body}
         </p>
 
-        {step > 0 && step < STEPS.length - 1 && (
+        {step > 0 && step < steps.length - 1 && (
           <div className="mt-4 h-1 overflow-hidden rounded-full bg-zinc-100">
-            <div className="h-full rounded-full bg-amber-400 transition-all" style={{ width: `${(step / total) * 100}%` }} />
+            <div
+              className={`h-full rounded-full transition-all ${isWhatsNew ? "bg-sky-400" : "bg-amber-400"}`}
+              style={{ width: `${(step / total) * 100}%` }}
+            />
           </div>
         )}
 
         <div className="mt-4 flex items-center justify-between gap-3">
           {step === 0 ? (
-            <button onClick={finish} className="text-sm text-zinc-500 hover:text-zinc-900">
-              Skip
-            </button>
-          ) : step < STEPS.length - 1 ? (
-            <button onClick={finish} className="text-sm text-zinc-500 hover:text-zinc-900">
-              Skip tour
-            </button>
+            <button onClick={finish} className="text-sm text-zinc-500 hover:text-zinc-900">Skip</button>
+          ) : step < steps.length - 1 ? (
+            <button onClick={finish} className="text-sm text-zinc-500 hover:text-zinc-900">Skip</button>
           ) : (
             <span />
           )}
           {goThere ? (
-            <button
-              onClick={() => {
-                router.push(current.href!);
-                next();
-              }}
-              className="btn h-9"
-            >
+            <button onClick={() => { router.push(current.href!); next(); }} className="btn h-9">
               Take me there
             </button>
           ) : current.action === "click" && !missing ? (
-            <span className="inline-flex items-center gap-1.5 rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">
+            <span className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium ${isWhatsNew ? "bg-sky-50 text-sky-800" : "bg-amber-50 text-amber-800"}`}>
               <MousePointerClick className="size-4" /> Click the highlighted item
             </span>
           ) : (
             <button onClick={next} className="btn h-9">
-              {step === 0 ? "Start tour" : step === STEPS.length - 1 ? "Finish" : "Next"}
+              {step === 0 ? "Let's go" : step === steps.length - 1 ? "Done" : "Next"}
             </button>
           )}
         </div>
       </div>
     </div>
   );
-}
-
-/** Restarts the tour from anywhere. */
-export function startTour() {
-  window.dispatchEvent(new Event("start-tour"));
 }

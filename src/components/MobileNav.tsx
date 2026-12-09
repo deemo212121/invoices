@@ -14,12 +14,13 @@ import {
   Package,
   Settings,
   ShoppingCart,
+  Sparkles,
   Store,
   TrendingUp,
   Users,
   X,
 } from "lucide-react";
-import { startTour } from "./GuidedTour";
+import { startTour, startWhatsNew, hasUnseenWhatsNew } from "./GuidedTour";
 
 const ALL: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -47,6 +48,7 @@ const tourId = (href: string) => (href === "/" ? "nav-home" : `nav-${href.slice(
 export function MobileNav({ businessName }: { businessName: string }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [hasNew, setHasNew] = useState(false);
   const active = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
   // Close the drawer whenever the page changes.
@@ -61,6 +63,12 @@ export function MobileNav({ businessName }: { businessName: string }) {
       document.body.style.overflow = "";
     };
   }, [open]);
+  useEffect(() => {
+    setHasNew(hasUnseenWhatsNew());
+    const clear = () => setHasNew(false);
+    window.addEventListener("whats-new-seen", clear);
+    return () => window.removeEventListener("whats-new-seen", clear);
+  }, []);
 
   return (
     <div className="lg:hidden print:hidden">
@@ -109,12 +117,17 @@ export function MobileNav({ businessName }: { businessName: string }) {
                 </Link>
               ))}
             </nav>
-            <div className="px-3 pb-6">
+            <div className="px-3 pb-6 space-y-1">
               <button
-                onClick={() => {
-                  setOpen(false);
-                  startTour();
-                }}
+                onClick={() => { setOpen(false); startWhatsNew(); }}
+                className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] hover:bg-white/5 hover:text-zinc-100"
+              >
+                <Sparkles className="size-5 text-zinc-500" strokeWidth={1.75} />
+                <span className="flex-1 text-left">What's new</span>
+                {hasNew && <span className="size-2 rounded-full bg-sky-400 ring-2 ring-zinc-950" />}
+              </button>
+              <button
+                onClick={() => { setOpen(false); startTour(); }}
                 className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] hover:bg-white/5 hover:text-zinc-100"
               >
                 <Compass className="size-5 text-zinc-500" strokeWidth={1.75} />
