@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, isNull, like, or, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, gte, isNull, like, lte, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { customers, inventoryMovements, products, quoteItems, quotes, saleItems, sales, settings } from "@/db/schema";
 
@@ -267,4 +267,80 @@ export function dailyRevenue(days: number) {
     }
   }
   return [...buckets].map(([day, v]) => ({ day, total: Math.round(v.total * 100) / 100, orders: v.orders }));
+}
+
+// ---------- reports ----------
+
+function revenueWhere(from?: string, to?: string) {
+  const w: SQL[] = [isNull(sales.cancelledAt)];
+  if (from) w.push(gte(sales.createdAt, from));
+  if (to) w.push(lte(sales.createdAt, to));
+  return and(...w);
+}
+
+export function revenueStats(from?: string, to?: string) {
+  return db
+    .select({
+      total: sql<number>`coalesce(sum(${sales.total}), 0)`,
+      count: sql<number>`count(*)`,
+    })
+    .from(sales)
+    .where(revenueWhere(from, to))
+    .get()!;
+}
+
+export function topProductsByRevenue(from?: string, to?: string, limit = 10) {
+  const w: SQL[] = [isNull(sales.cancelledAt)];
+  if (from) w.push(gte(sales.createdAt, from));
+  if (to) w.push(lte(sales.createdAt, to));
+  return db
+    .select({
+      name: saleItems.name,
+      unitsSold: sql<number>`sum(${saleItems.quantity})`,
+      revenue: sql<number>`coalesce(sum(${saleItems.lineTotal}), 0)`,
+    })
+    .from(saleItems)
+    .innerJoin(sales, eq(sales.id, saleItems.saleId))
+    .where(and(...w))
+    .groupBy(saleItems.name)
+    .orderBy(desc(sql`sum(${saleItems.lineTotal})`))
+    .limit(limit)
+    .all();
+}
+
+export function revenueByDay(from: string, to: string) {
+  const rows = db
+    .select({
+      day: sql<string>`strftime('%Y-%m-%d', ${sales.createdAt})`,
+      total: sql<number>`coalesce(sum(${sales.total}), 0)`,
+      orders: sql<number>`count(*)`,
+    })
+    .from(sales)
+    .where(revenueWhere(from, to))
+    .groupBy(sql`strftime('%Y-%m-%d', ${sales.createdAt})`)
+    .all();
+  const byDay = new Map(rows.map((r) => [r.day, r]));
+  const result: { day: string; total: number; orders: number }[] = [];
+  const cur = new Date(from);
+  const end = new Date(to);
+  while (cur <= end) {
+    const key = cur.toISOString().slice(0, 10);
+    result.push(byDay.get(key) ?? { day: key, total: 0, orders: 0 });
+    cur.setDate(cur.getDate() + 1);
+  }
+  return result;
+}
+
+export function revenueByMonth(from?: string, to?: string) {
+  return db
+    .select({
+      month: sql<string>`strftime('%Y-%m', ${sales.createdAt})`,
+      total: sql<number>`coalesce(sum(${sales.total}), 0)`,
+      orders: sql<number>`count(*)`,
+    })
+    .from(sales)
+    .where(revenueWhere(from, to))
+    .groupBy(sql`strftime('%Y-%m', ${sales.createdAt})`)
+    .orderBy(sql`strftime('%Y-%m', ${sales.createdAt})`)
+    .all();
 }

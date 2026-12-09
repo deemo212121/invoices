@@ -14,6 +14,7 @@ import {
   Settings,
   ShoppingCart,
   Store,
+  TrendingUp,
   Users,
 } from "lucide-react";
 
@@ -25,6 +26,7 @@ const NAV: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/customers", label: "Customers", icon: Users },
   { href: "/invoices", label: "Invoices", icon: FileText },
   { href: "/quotes", label: "Quotes", icon: ClipboardList },
+  { href: "/reports", label: "Revenue", icon: TrendingUp },
   { href: "/tiktok", label: "TikTok Shop", icon: Store },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
