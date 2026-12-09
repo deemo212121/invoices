@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { getSettings, revenueStats, topProductsByRevenue, revenueByDay, revenueByMonth, stockValueSummary, stockValueByProduct } from "@/lib/data";
+import { getSettings, revenueStats, topProductsByRevenue, revenueByDay, revenueByMonth, revenueByPaymentMethod, stockValueSummary, stockValueByProduct } from "@/lib/data";
 import { money } from "@/lib/format";
 import { ColumnChart } from "@/components/charts/ColumnChart";
 import { BarList } from "@/components/charts/BarList";
@@ -66,6 +66,7 @@ export default function ReportsPage() {
   const stats = revenueStats(from, to);
   const avg = stats.count > 0 ? stats.total / stats.count : 0;
   const top = topProductsByRevenue(from, to, 10);
+  const payMethods = revenueByPaymentMethod(from, to);
 
   // Stock value — always current, not period-filtered
   const sv = stockValueSummary();
@@ -142,6 +143,24 @@ export default function ReportsPage() {
           />
         )}
       </section>
+
+      {/* Payment method breakdown */}
+      {payMethods.length > 0 && (
+        <section className="card">
+          <h2 className="mb-4 font-semibold tracking-tight">Sales by payment method</h2>
+          <div className="divide-y divide-zinc-100">
+            {payMethods.map((m) => (
+              <div key={m.method} className="flex items-center justify-between py-3 text-sm">
+                <span className="font-medium">{m.method}</span>
+                <div className="text-right">
+                  <div className="font-semibold tabular-nums">{fmt(m.total)}</div>
+                  <div className="text-xs text-zinc-400">{m.count} sale{m.count === 1 ? "" : "s"}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Top products */}
       <section className="card">

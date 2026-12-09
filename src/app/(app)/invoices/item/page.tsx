@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useState } from "react";
 import { getInvoice } from "@/lib/data";
 import { dateTime, money } from "@/lib/format";
 import { invoiceView, type InvoiceRow } from "@/lib/invoice-view";
-import { ChevronLeft, Download, ExternalLink, Plus } from "lucide-react";
+import { CheckCircle2, ChevronLeft, Download, ExternalLink, Printer, Plus, Share2, X } from "lucide-react";
 import { PrintButton } from "@/components/PrintButton";
 import { PaperToggle } from "@/components/PaperToggle";
 import { ReceiptView } from "@/components/ReceiptView";
@@ -19,12 +20,33 @@ import { Missing } from "@/components/ui";
 export default function InvoicePage() {
   useLive();
   const sp = useSearchParams();
+  const isNew = sp.get("new") === "1";
+  const [bannerDismissed, setBannerDismissed] = useState(false);
   const inv = getInvoice(Number(sp.get("id")));
   if (!inv) return <Missing what="invoice" back={{ href: "/invoices", label: "Invoices" }} />;
   const { sale, items, business: b } = inv;
   const view = invoiceView(inv);
   // Paper: chosen on this page (?paper=) or the saved default from Settings.
   const paper = invoicePaper(sp.get("paper") ?? b.invoicePaper);
+
+  async function shareReceipt() {
+    const lines = [
+      `${b.businessName}`,
+      `Invoice ${sale.invoiceNumber}`,
+      ``,
+      ...items.map((i) => `${i.name} ×${i.quantity}  ${money(i.lineTotal, b.currencySymbol)}`),
+      ``,
+      `Total: ${money(sale.total, b.currencySymbol)}`,
+      `Paid via: ${sale.paymentMethod}`,
+    ];
+    const text = lines.join("\n");
+    if (navigator.share) {
+      try { await navigator.share({ title: `Receipt ${sale.invoiceNumber}`, text }); } catch {}
+    } else {
+      await navigator.clipboard.writeText(text);
+      alert("Receipt copied to clipboard!");
+    }
+  }
 
   const fmt = (n: number) => money(n, b.currencySymbol);
   const logoUrl = fileUrl(b.logoPath);
@@ -45,6 +67,43 @@ export default function InvoicePage() {
       ) : (
         <ReceiptPrintSizer widthMm={paper === "58mm" ? 58 : 80} />
       )}
+
+      {/* Sale complete banner — shown right after charging */}
+      {isNew && !bannerDismissed && (
+        <div className="mx-auto max-w-3xl print:hidden">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-emerald-50 px-5 py-4 ring-1 ring-emerald-200">
+            <div className="flex items-center gap-3">
+              <CheckCircle2 className="size-6 shrink-0 text-emerald-600" strokeWidth={1.75} />
+              <div>
+                <div className="font-semibold text-emerald-900">Sale complete!</div>
+                <div className="text-sm text-emerald-700">Print or share the receipt with your customer.</div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 active:scale-95 transition"
+              >
+                <Printer className="size-4" /> Print receipt
+              </button>
+              <button
+                onClick={shareReceipt}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-50 active:scale-95 transition"
+              >
+                <Share2 className="size-4" /> Share
+              </button>
+              <button
+                onClick={() => setBannerDismissed(true)}
+                className="ml-1 grid size-8 place-items-center rounded-lg text-emerald-500 hover:bg-emerald-100"
+                aria-label="Dismiss"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-2 print:hidden">
         <Link href="/invoices" className="mr-auto inline-flex items-center gap-0.5 text-sm text-zinc-500 hover:text-zinc-900">
           <ChevronLeft className="size-4" /> Invoices

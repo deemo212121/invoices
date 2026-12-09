@@ -53,6 +53,7 @@ export default function PosPage() {
       initialCart={initialCart}
       initialBuyerName={initialBuyerName}
       initialBuyerPhone={initialBuyerPhone}
+      fromQuoteId={fromQuoteId ? Number(fromQuoteId) : undefined}
     />
   );
 }

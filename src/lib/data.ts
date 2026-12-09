@@ -345,6 +345,20 @@ export function revenueByMonth(from?: string, to?: string) {
     .all();
 }
 
+export function revenueByPaymentMethod(from?: string, to?: string) {
+  return db
+    .select({
+      method: sales.paymentMethod,
+      total: sql<number>`coalesce(sum(${sales.total}), 0)`,
+      count: sql<number>`count(*)`,
+    })
+    .from(sales)
+    .where(revenueWhere(from, to))
+    .groupBy(sales.paymentMethod)
+    .orderBy(desc(sql`sum(${sales.total})`))
+    .all();
+}
+
 export function stockValueSummary() {
   return db
     .select({

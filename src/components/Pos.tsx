@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Camera, ChevronDown, ClipboardList, Minus, Package, Plus, Search, ShoppingBag, Trash2, X } from "lucide-react";
 import { completeSale, getSeniorWeeklyUsage } from "@/app/actions/sales";
-import { saveQuote } from "@/app/actions/quotes";
+import { markQuoteConverted, saveQuote } from "@/app/actions/quotes";
 import { fileUrl } from "@/lib/files";
 import { invoiceHref } from "@/lib/links";
 import { money, PAYMENT_METHODS, round2 } from "@/lib/format";
@@ -34,6 +34,7 @@ export function Pos({
   initialCart,
   initialBuyerName,
   initialBuyerPhone,
+  fromQuoteId,
 }: {
   products: PosProduct[];
   customers: PosCustomer[];
@@ -42,6 +43,7 @@ export function Pos({
   initialCart?: Record<number, number>;
   initialBuyerName?: string;
   initialBuyerPhone?: string;
+  fromQuoteId?: number;
 }) {
   const router = useRouter();
   const [search, setSearch] = useState("");
@@ -184,8 +186,10 @@ export function Pos({
         senior,
         buyer,
       });
-      if (res.ok) router.push(invoiceHref(res.saleId));
-      else setError(res.error);
+      if (res.ok) {
+        if (fromQuoteId) await markQuoteConverted(fromQuoteId);
+        router.push(`${invoiceHref(res.saleId)}&new=1`);
+      } else setError(res.error);
     });
   }
 
